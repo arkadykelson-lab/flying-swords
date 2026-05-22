@@ -1,0 +1,43 @@
+{
+  "name": "flying-swords-ui",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "author": "万剑诀",
+  "description": "手势御剑 - 通过摄像头手势识别控制虚拟飞剑",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "electron:dev": "vite build && electron .",
+    "electron:build": "vite build && electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "^35.2.1",
+    "electron-builder": "^26.0.12",
+    "vite": "^8.0.12"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^0.10.35",
+    "three": "^0.184.0"
+  },
+  "build": {
+    "appId": "com.wanjianji.flying-swords",
+    "productName": "万剑诀",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*"
+    ],
+    "win": {
+      "target": "portable",
+      "icon": null
+    },
+    "portable": {
+      "artifactName": "万剑诀-${version}.exe"
+    }
+  }
+}

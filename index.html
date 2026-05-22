@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>手势御剑 - 万剑诀</title>
+    <link rel="stylesheet" href="./style.css">
+  </head>
+  <body>
+    <div id="app">
+      <video id="webcam" autoplay playsinline></video>
+      <canvas id="output_canvas"></canvas>
+
+      <button id="toggle-sidebar" onclick="document.getElementById('ui').classList.toggle('hidden')" title="显示/隐藏说明">≡</button>
+
+      <div id="ui">
+        <h1>万剑诀</h1>
+        <p id="status">正在加载AI模型...</p>
+        <div class="gesture-list">
+          <b>手势说明：</b><br>
+          ☝️ 剑指(双指并拢)：丝带跟随<br>
+          ✌️ 比六(双指张开)：百剑成形<br>
+          🖐️ 展开手掌：同心圆剑阵<br>
+          🤚 翻转手掌：3D陀螺仪<br>
+          ✊ 握拳：球形结界<br>
+          🤘 摇滚(食指小指)：倒悬飓风<br>
+          🖐️ 数字七(三指伸展)：彩虹海浪<br>
+          💕 数字六(拇指食指)：随机剑阵<br>
+          🤲 伸出双掌：层层同心圆<br>
+          👊 伸出双拳：3D同心陀螺
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
