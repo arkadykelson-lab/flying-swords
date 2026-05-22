@@ -61,81 +61,168 @@ const HEART_SWITCH_INTERVAL = 5;
 const NUM_HEART_FORMATIONS = 5;
 
 // ============================================================
-//  SWORD SHAPE
+//  DETAILED 3D SWORD GEOMETRY — ICE CRYSTAL FANTASY BLADE
+//  Procedural BufferGeometry: diamond blade, ornate wings,
+//  central gem, wrapped grip, pommel crystal.
 // ============================================================
-function createSwordShape() {
-  const s = new THREE.Shape();
-  s.moveTo(0, 0);
-  s.lineTo(0.012, -0.15);  s.lineTo(0.025, -0.4);
-  s.lineTo(0.035, -0.7);   s.lineTo(0.04, -1.0);
-  s.lineTo(0.045, -1.3);   s.lineTo(0.05, -1.5);
-  s.lineTo(0.055, -1.55);
-  s.lineTo(0.12, -1.58);  s.lineTo(0.22, -1.56);
-  s.lineTo(0.28, -1.52);  s.lineTo(0.30, -1.48);
-  s.lineTo(0.25, -1.52);  s.lineTo(0.18, -1.58);
-  s.lineTo(0.14, -1.60);  s.lineTo(0.16, -1.57);
-  s.lineTo(0.12, -1.62);  s.lineTo(0.06, -1.63);
-  s.lineTo(0.03, -1.65);  s.lineTo(0.025, -1.75);
-  s.lineTo(0.028, -1.85); s.lineTo(0.025, -1.95);
-  s.lineTo(0.03, -2.0);
-  s.lineTo(0.06, -2.05);  s.lineTo(0.05, -2.1);
-  s.lineTo(0.02, -2.15);  s.lineTo(0, -2.18);
-  s.lineTo(-0.02, -2.15); s.lineTo(-0.05, -2.1);
-  s.lineTo(-0.06, -2.05); s.lineTo(-0.03, -2.0);
-  s.lineTo(-0.025, -1.95);s.lineTo(-0.028, -1.85);
-  s.lineTo(-0.025, -1.75);s.lineTo(-0.03, -1.65);
-  s.lineTo(-0.06, -1.63); s.lineTo(-0.12, -1.62);
-  s.lineTo(-0.16, -1.57); s.lineTo(-0.14, -1.60);
-  s.lineTo(-0.18, -1.58); s.lineTo(-0.25, -1.52);
-  s.lineTo(-0.30, -1.48); s.lineTo(-0.28, -1.52);
-  s.lineTo(-0.22, -1.56); s.lineTo(-0.12, -1.58);
-  s.lineTo(-0.055, -1.55);s.lineTo(-0.05, -1.5);
-  s.lineTo(-0.045, -1.3); s.lineTo(-0.04, -1.0);
-  s.lineTo(-0.035, -0.7); s.lineTo(-0.025, -0.4);
-  s.lineTo(-0.012, -0.15);s.lineTo(0, 0);
-  return s;
-}
-
-const EXTRUDE_SETTINGS = {
-  depth: 0.07, bevelEnabled: true, bevelSegments: 2,
-  steps: 1, bevelSize: 0.018, bevelThickness: 0.04
-};
-
-function applyIcyBlueColors(geo) {
-  const positions = geo.attributes.position;
-  const colors = new Float32Array(positions.count * 3);
-  for (let v = 0; v < positions.count; v++) {
-    const y = positions.getY(v);
-    const x = Math.abs(positions.getX(v));
-    let r, g, b;
-    if (y > -1.55) {
-      const t = Math.max(0, Math.min(1, -y / 1.55));
-      r = 0.85 - t * 0.70; g = 0.95 - t * 0.50; b = 1.0 - t * 0.15;
-      if (Math.min(1, x / 0.055) > 0.6) { r *= 0.7; g *= 0.85; b = Math.min(1, b * 1.1); }
-      if (x < 0.008) { r = Math.min(1, r + 0.12); g = Math.min(1, g + 0.08); b = Math.min(1, b + 0.05); }
-    } else if (y > -1.63) {
-      const sp = Math.min(1, x / 0.30);
-      r = 0.10 + sp * 0.20; g = 0.35 + sp * 0.25; b = 0.75 + sp * 0.20;
-    } else if (y > -2.0) {
-      const w = Math.sin(((-y - 1.65) / 0.35) * Math.PI * 5) * 0.025;
-      r = 0.04 + w; g = 0.08 + w; b = 0.22 + w;
-    } else {
-      const pc = Math.max(0, 1 - x / 0.06);
-      r = 0.20 + pc * 0.25; g = 0.60 + pc * 0.25; b = 0.90 + pc * 0.10;
-    }
-    colors[v * 3] = r; colors[v * 3 + 1] = g; colors[v * 3 + 2] = b;
-  }
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-}
-
 function createSmallSwordGeometry() {
-  const geo = new THREE.ExtrudeGeometry(createSwordShape(), EXTRUDE_SETTINGS);
-  applyIcyBlueColors(geo);
+  const P = [], C = [], I = []; // positions, colors, indices
+  let vo = 0;
+
+  // ---- BLADE: diamond cross-section, 30 rings ----
+  const BSEGS = 30, BVR = 8;
+  const bRings = [];
+  for (let s = 0; s < BSEGS; s++) {
+    const t = s / (BSEGS - 1);
+    const y = -t * 1.50;
+    // Blade shape: constant-width rectangle + smooth tip taper (top 12%)
+    const tipZone = 0.12;
+    const tN = Math.min(1, t / tipZone);
+    const ease = tN * tN * (3 - 2 * tN); // smoothstep for rounded tip
+    const hw = ease * 0.065;              // half-width: 0 at tip → 0.065 constant
+    const rh = 0.008 + ease * 0.052;     // ridge height: thin point → full thickness
+    const rs = vo;
+    bRings.push(rs);
+    const off = [
+      [0, rh*1.18], [hw*0.42, rh*0.52], [hw, 0], [hw*0.42, -rh*0.52],
+      [0, -rh*1.18], [-hw*0.42, -rh*0.52], [-hw, 0], [-hw*0.42, rh*0.52],
+    ];
+    for (let v = 0; v < BVR; v++) {
+      P.push(off[v][0], y, off[v][1]);
+      const tip = 1 - t;
+      const isR = v===0||v===4, isE = v===2||v===6;
+      if (isR) C.push(0.55+tip*0.40, 0.82+tip*0.16, 1.0);
+      else if (isE) C.push(0.40+tip*0.50, 0.68+tip*0.28, 0.98);
+      else C.push(0.18+tip*0.50, 0.42+tip*0.40, 0.86+tip*0.12);
+      vo++;
+    }
+    if (s > 0) {
+      const pv = bRings[s-1];
+      for (let v = 0; v < BVR; v++) {
+        const v2 = (v+1)%BVR;
+        I.push(pv+v, rs+v, pv+v2, pv+v2, rs+v, rs+v2);
+      }
+    }
+  }
+  P.push(0, 0, 0); C.push(0.95, 0.98, 1.0);
+  const tipC = vo++;
+  for (let v = 0; v < BVR; v++) I.push(tipC, bRings[0]+v, bRings[0]+(v+1)%BVR);
+
+  // ---- CROSS-GUARD WINGS (parametric curved surfaces) ----
+  function addWing(side, span, yC, sweep, thick, segs, bc) {
+    const wr = [];
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs;
+      const x = side * span * Math.pow(t, 0.58);
+      const y = yC + sweep * Math.sin(t * Math.PI * 0.8);
+      const th = thick * Math.pow(1-t, 1.5);
+      const rs = vo;
+      wr.push(rs);
+      P.push(x, y+th, 0, x, y, th*0.65, x, y-th, 0, x, y, -th*0.65);
+      const g = Math.pow(t, 0.35);
+      for (let v = 0; v < 4; v++) C.push(bc[0]+g*0.18, bc[1]+g*0.22, bc[2]+g*0.10);
+      vo += 4;
+      if (i > 0) {
+        const pv = wr[i-1];
+        for (let v = 0; v < 4; v++) {
+          const v2 = (v+1)%4;
+          I.push(pv+v, rs+v, pv+v2, pv+v2, rs+v, rs+v2);
+        }
+      }
+    }
+    const last = wr[wr.length-1];
+    P.push(side * span * 1.05, yC + sweep * 0.55, 0);
+    C.push(0.50, 0.85, 1.0);
+    const tipV = vo++;
+    for (let v = 0; v < 4; v++) I.push(tipV, last+v, last+(v+1)%4);
+  }
+  addWing(+1, 0.50, -1.555, 0.18, 0.055, 14, [0.48, 0.62, 0.86]);
+  addWing(-1, 0.50, -1.555, 0.18, 0.055, 14, [0.48, 0.62, 0.86]);
+  addWing(+1, 0.32, -1.62, 0.08, 0.035, 10, [0.42, 0.58, 0.82]);
+  addWing(-1, 0.32, -1.62, 0.08, 0.035, 10, [0.42, 0.58, 0.82]);
+  addWing(+1, 0.20, -1.50, 0.12, 0.025, 8, [0.52, 0.68, 0.90]);
+  addWing(-1, 0.20, -1.50, 0.12, 0.025, 8, [0.52, 0.68, 0.90]);
+
+  // ---- CENTRAL GEM (octahedron) ----
+  const gR = 0.050, gY = -1.57, gs = vo;
+  [[0,gY+gR,0],[0,gY-gR,0],[gR,gY,0],[-gR,gY,0],[0,gY,gR],[0,gY,-gR]].forEach(v => {
+    P.push(v[0],v[1],v[2]); C.push(0.25, 0.90, 1.0); vo++;
+  });
+  I.push(gs,gs+4,gs+2, gs,gs+3,gs+4, gs,gs+5,gs+3, gs,gs+2,gs+5);
+  I.push(gs+1,gs+2,gs+4, gs+1,gs+4,gs+3, gs+1,gs+3,gs+5, gs+1,gs+5,gs+2);
+
+  // ---- GUARD COLLAR (ring connecting wings to blade) ----
+  const GS = 12, gRad = 0.080, gRings = [];
+  for (let r = 0; r < 3; r++) {
+    const y = -1.53 - r * 0.04, rad = gRad - r * 0.006, rs = vo;
+    gRings.push(rs);
+    for (let v = 0; v < GS; v++) {
+      const a = (v/GS)*Math.PI*2;
+      P.push(Math.cos(a)*rad, y, Math.sin(a)*rad);
+      C.push(0.35+r*0.04, 0.52+r*0.04, 0.78+r*0.03); vo++;
+    }
+    if (r > 0) {
+      const pv = gRings[r-1];
+      for (let v = 0; v < GS; v++) {
+        const v2 = (v+1)%GS;
+        I.push(pv+v, rs+v, pv+v2, pv+v2, rs+v, rs+v2);
+      }
+    }
+  }
+
+  // ---- GRIP (octagonal, wrap-textured) ----
+  const GRSEGS = 12, GRSIDES = 8, grRings = [];
+  for (let s = 0; s <= GRSEGS; s++) {
+    const t = s/GRSEGS, y = -1.65-t*0.32, r = 0.032-t*0.006, rs = vo;
+    grRings.push(rs);
+    for (let v = 0; v < GRSIDES; v++) {
+      const a = (v/GRSIDES)*Math.PI*2;
+      P.push(Math.cos(a)*r, y, Math.sin(a)*r);
+      const w = Math.sin(t*Math.PI*7)*0.025;
+      C.push(0.05+w, 0.09+w, 0.22+w); vo++;
+    }
+    if (s > 0) {
+      const pv = grRings[s-1];
+      for (let v = 0; v < GRSIDES; v++) {
+        const v2 = (v+1)%GRSIDES;
+        I.push(pv+v, rs+v, pv+v2, pv+v2, rs+v, rs+v2);
+      }
+    }
+  }
+
+  // ---- POMMEL (sphere + crystal spike) ----
+  const pY = -2.00, pR = 0.048, PSIDES = 8;
+  const pTop = vo; P.push(0, pY+pR*0.7, 0); C.push(0.55,0.72,0.92); vo++;
+  const pBot = vo; P.push(0, pY-pR*0.7, 0); C.push(0.55,0.72,0.92); vo++;
+  const pRing = vo;
+  for (let v = 0; v < PSIDES; v++) {
+    const a = (v/PSIDES)*Math.PI*2;
+    P.push(Math.cos(a)*pR, pY, Math.sin(a)*pR); C.push(0.50,0.68,0.88); vo++;
+  }
+  for (let v = 0; v < PSIDES; v++) {
+    const v2 = (v+1)%PSIDES;
+    I.push(pTop, pRing+v, pRing+v2, pBot, pRing+v2, pRing+v);
+  }
+  const SSIDES = 6, sR = 0.020, sBY = pY-pR*0.7, sBs = vo;
+  for (let v = 0; v < SSIDES; v++) {
+    const a = (v/SSIDES)*Math.PI*2;
+    P.push(Math.cos(a)*sR, sBY, Math.sin(a)*sR); C.push(0.38,0.78,1.0); vo++;
+  }
+  P.push(0, -2.18, 0); C.push(0.55, 0.92, 1.0);
+  const sTip = vo++;
+  for (let v = 0; v < SSIDES; v++) I.push(sBs+v, sTip, sBs+(v+1)%SSIDES);
+
+  // ---- ASSEMBLE ----
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(P), 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(C), 3));
+  geo.setIndex(I);
+  geo.computeVertexNormals();
   geo.computeBoundingBox();
   const bb = geo.boundingBox;
-  geo.translate(0, -(bb.max.y + bb.min.y) / 2, -(bb.max.z + bb.min.z) / 2);
+  geo.translate(0, -(bb.max.y+bb.min.y)/2, -(bb.max.z+bb.min.z)/2);
   geo.rotateX(Math.PI / 2);
-  geo.scale(0.28, 0.28, 0.28);
+  geo.scale(0.35, 0.35, 0.35);
   return geo;
 }
 
@@ -215,16 +302,32 @@ export function initRenderer(canvasElement) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.2;
 
-  // Lighting
-  scene.add(new THREE.AmbientLight(0x6688aa, 2.5));
-  const kl = new THREE.DirectionalLight(0xaaccff, 2.5); kl.position.set(3, 6, 10); scene.add(kl);
-  const fl = new THREE.DirectionalLight(0x5588cc, 1.0); fl.position.set(-6, 2, 3); scene.add(fl);
-  const rl = new THREE.DirectionalLight(0x3366aa, 1.2); rl.position.set(-2, -3, -6); scene.add(rl);
+  // 6-point lighting for rich metallic ice-blue response
+  scene.add(new THREE.AmbientLight(0x4466aa, 1.8));
+  const kl = new THREE.DirectionalLight(0xaaccff, 3.0); kl.position.set(3, 6, 10); scene.add(kl);
+  const fl = new THREE.DirectionalLight(0x6699cc, 1.3); fl.position.set(-6, 2, 5); scene.add(fl);
+  const rl = new THREE.DirectionalLight(0x88bbff, 2.0); rl.position.set(-2, -4, -8); scene.add(rl);
+  const tl = new THREE.DirectionalLight(0x88aadd, 0.8); tl.position.set(0, 10, 0); scene.add(tl);
+  const pl = new THREE.PointLight(0x4488ff, 2.0, 30); pl.position.set(0, 0, 8); scene.add(pl);
+
+  // Procedural environment map — icy blue reflections for metallic surfaces
+  {
+    const pmg = new THREE.PMREMGenerator(renderer);
+    const es = new THREE.Scene();
+    es.add(new THREE.Mesh(new THREE.BoxGeometry(30,30,30),
+      new THREE.MeshBasicMaterial({ color: 0x0a1828, side: THREE.BackSide })));
+    [[0x5588cc,2.5,6,5,6],[0x88bbff,2.0,-5,4,-6],[0x335599,1.5,0,-5,8]].forEach(([c,r,x,y,z]) => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(r), new THREE.MeshBasicMaterial({color:c}));
+      m.position.set(x,y,z); es.add(m);
+    });
+    scene.environment = pmg.fromScene(es).texture;
+    pmg.dispose();
+  }
 
   const swordGeo = createSmallSwordGeometry();
   const material = new THREE.MeshStandardMaterial({
-    vertexColors: true, emissive: 0x1155aa, emissiveIntensity: 0.45,
-    metalness: 0.55, roughness: 0.35,
+    vertexColors: true, emissive: 0x1155aa, emissiveIntensity: 0.50,
+    metalness: 0.80, roughness: 0.15, envMapIntensity: 1.2,
   });
   instancedMesh = new THREE.InstancedMesh(swordGeo, material, TOTAL_SWORDS);
   instancedMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
